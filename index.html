@@ -1,0 +1,131 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <title>FoodMali - Order Food Online</title>
+  <style>
+    body { font-family: Arial, sans-serif; margin:0; background:#f4f4f4; }
+    header { background:#e23744; color:#fff; padding:15px; text-align:center; }
+    h1 { margin:0; }
+    nav input { padding:8px; margin:5px; width:200px; }
+    .restaurant-list { display:flex; flex-wrap:wrap; justify-content:center; margin:20px; }
+    .card { background:#fff; border-radius:10px; box-shadow:0 2px 5px rgba(0,0,0,.1); 
+            margin:10px; padding:15px; width:250px; text-align:center; }
+    .card h3 { margin-top:10px; }
+    .card img { width:100%; height:150px; object-fit:cover; border-radius:8px; }
+    button { background:#e23744; color:white; border:none; padding:8px 12px; 
+             border-radius:5px; cursor:pointer; }
+    button:hover { background:#b81e31; }
+    #cart { position:fixed; right:20px; bottom:20px; background:#fff; border-radius:10px; 
+            box-shadow:0 2px 5px rgba(0,0,0,.2); padding:15px; width:300px; }
+    #cart h3 { margin-top:0; }
+    .cart-item { display:flex; justify-content:space-between; margin:5px 0; }
+    #checkout { margin-top:10px; }
+  </style>
+</head>
+<body>
+  <header>
+    <h1>🍲 FoodMali</h1>
+    <nav>
+      <input type="text" id="search" placeholder="Search restaurants or dishes...">
+    </nav>
+  </header>
+
+  <section class="restaurant-list" id="restaurants"></section>
+
+  <!-- Cart Section -->
+  <div id="cart">
+    <h3>Your Cart</h3>
+    <div id="cart-items"></div>
+    <p><strong>Total:</strong> <span id="cart-total">0</span> CFA</p>
+    <button id="checkout" onclick="openCheckout()">Checkout</button>
+  </div>
+
+  <!-- Checkout Modal -->
+  <div id="checkout-modal" 
+       style="display:none; position:fixed; top:0; left:0; width:100%; height:100%; 
+              background:rgba(0,0,0,.6);">
+    <div style="background:#fff; padding:20px; border-radius:10px; width:400px; 
+                margin:100px auto;">
+      <h3>Choose Payment Method</h3>
+      <label><input type="radio" name="payment" value="orange" checked> Orange Money</label><br>
+      <label><input type="radio" name="payment" value="moov"> Moov Money</label><br>
+      <label><input type="radio" name="payment" value="cash"> Cash on Delivery</label><br><br>
+      <button onclick="confirmOrder()">Confirm Order</button>
+      <button onclick="closeCheckout()">Cancel</button>
+    </div>
+  </div>
+
+  <script>
+    // Sample restaurants with demo images
+    const restaurants = [
+      {name:"Bamako Grill", cuisine:"African", price:5000, dish:"Chicken Yassa", image:"https://soulfood.nl/wp-content/uploads/2020/06/yassa.jpg.webp"},
+      {name:"Savanne FastFood", cuisine:"Burgers", price:3500, dish:"Beef Burger", image:"https://simplehomeedit.com/wp-content/uploads/2024/03/Homemade-Beef-Burgers-4.webp"},
+      {name:"Arbab Chicken", cuisine:"Chicken", price:4000, dish:"KFC Bowl", image:"https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcSeL-XE_YE1VOvO9vfOZgwpqG-PR-chnnOn-cLymmZ7TaZQ9oAXdvbJ4aSKwEF14Q8b4ZI&usqp=CAU"},
+      {name:"Sanata Garba", cuisine:"African", price:25000, dish:"Attieke", image:"https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcTbHOOlo5Uh9dEJ5REQ_ei1xVgnL3AdGCIrrLH_jJOT4TRqLdgYC-t0v8mAxYGVUXHk_MU&usqp=CAU"},
+      {name:"Le Loft", cuisine:"Le monde", price:2500, dish:"Mafe", image:"https://www.196flavors.com/wp-content/uploads/2012/12/mafe%CC%81-3-FP.jpg"},
+      {name:"Chez Marion", cuisine:"International", price:10000, dish:"Pizza", image:"https://eu.ooni.com/cdn/shop/articles/20220211142754-margherita-9920_0483214a-7057-4277-9a3b-f2ab17c01e13.jpg?crop=center&height=800&v=1737105958&width=800"},
+      {name:"Parisienne", cuisine:"Le monde", price:1500, dish:"Shawarma", image:"https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcRL356XDs9-GUBFm4_AvABTx6nDtribLnDiQKFaDKIzw9FPXSY_X0QRvmzZGlhLIDZ2mng&usqp=CAU"},
+      {name:"Le San Toro", cuisine:"Africa", price:2000, dish:"Fakoye", image:"https://okedjenou.com/wp-content/uploads/2018/04/Fakuhoy-servi.jpeg"},
+      {name:"By chee", cuisine:"Le monde", price:4000, dish:"Viande", image:"https://th.bing.com/th/id/OSK.cc59550573595e12475b59933fd332d2?w=194&h=194&rs=2&qlt=80&o=6&cdv=1&dpr=1.3&pid=16.1"},
+      {name:"Le Bistrot", cuisine:"French", price:12000, dish:"Steak Frites", image:"https://www.wineenthusiast.com/wp-content/uploads/2023/05/Steak_Frites_V10.jpg"},
+      {name:"MM TACOS", cuisine:"Europe", price:4000, dish:"Tacos", image:"https://th.bing.com/th/id/OIP.WGJBEbzRegC2Pr68gBWxHgHaE8?w=250&h=180&c=7&r=0&o=7&dpr=1.3&pid=1.7&rm=3"},
+      {name:"La Marmite", cuisine:"African", price:3000, dish:"Poulet DG", image:"https://th.bing.com/th/id/R.fc888d2809c413b0915f88055fbeb244?rik=kDt5LEZx4rAi0g&riu=http%3a%2f%2fwww.saltandwildhoney.com%2fwp-content%2fuploads%2f2020%2f09%2fPoulet-dg-copy-scaled.jpg&ehk=DpgVFhFL9M2kj1MaaBgq8MqumctgA2k7ZlHkXyCc1NE%3d&risl=&pid=ImgRaw&r=0"},
+      {name:"Le Waly", cuisine:"African", price:6000, dish:"Thieboudienne", image:"https://th.bing.com/th/id/OIP.f35xRuvz7Kq5YkCr926ItQHaEK?w=304&h=180&c=7&r=0&o=7&dpr=1.3&pid=1.7&rm=3"},
+      {name:"Chez Fatou", cuisine:"African", price:4500, dish:"Couscous", image:"https://th.bing.com/th/id/OIP.h4ktDURWZel_hqDUKqA-tgHaEK?w=266&h=180&c=7&r=0&o=7&dpr=1.3&pid=1.7&rm=3"},
+      {name:"Le Gourmet", cuisine:"French", price:8000, dish:"Coq au Vin", image:"https://www.foodiecrush.com/wp-content/uploads/2022/02/CoqAuVin-foodiecrush.com-00008-1024x1536.jpg"},
+      {name:"La Table", cuisine:"Italian", price:7000, dish:"Pasta", image:"https://tse1.mm.bing.net/th/id/OIP.BJ--ogu1rmbdfsPmBMCBGAHaE5?rs=1&pid=ImgDetMain&o=7&rm=3"}
+      
+    ];
+
+    const container = document.getElementById("restaurants");
+    const cart = [];
+    
+    function renderRestaurants() {
+      container.innerHTML = "";
+      restaurants.forEach((r,i) => {
+        const card = document.createElement("div");
+        card.className = "card";
+        card.innerHTML = `
+          <img src="${r.image}" alt="${r.name}">
+          <h3>${r.name}</h3>
+          <p>${r.cuisine}</p>
+          <p><strong>${r.dish}</strong> - ${r.price} CFA</p>
+          <button onclick="addToCart(${i})">Add to Cart</button>
+        `;
+        container.appendChild(card);
+      });
+    }
+
+    function addToCart(i){
+      cart.push(restaurants[i]);
+      renderCart();
+    }
+
+    function renderCart(){
+      const itemsDiv = document.getElementById("cart-items");
+      itemsDiv.innerHTML = "";
+      let total = 0;
+      cart.forEach((c, i) => {
+        total += c.price;
+        itemsDiv.innerHTML += `<div class="cart-item">
+          ${c.dish} - ${c.price} CFA
+        </div>`;
+      });
+      document.getElementById("cart-total").innerText = total;
+    }
+
+    function openCheckout(){ document.getElementById("checkout-modal").style.display="block"; }
+    function closeCheckout(){ document.getElementById("checkout-modal").style.display="none"; }
+    
+    function confirmOrder(){
+      const method = document.querySelector('input[name="payment"]:checked').value;
+      alert("✅ Order placed! Payment method: " 
+            + (method=="orange"?"Orange Money":method=="moov"?"Moov Money":"Cash on Delivery"));
+      cart.length=0; renderCart(); closeCheckout();
+    }
+
+    renderRestaurants();
+  </script>
+</body>
+</html>
